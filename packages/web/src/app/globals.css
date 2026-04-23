@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0f0f0f;
+  --foreground: #e0e0e0;
+  --sidebar-bg: #1a1a2e;
+  --border: #2a2a3e;
+  --user-bubble: #2a2a3e;
+  --assistant-bubble: #16213e;
+  --card-bg: #16213e;
+  --text-muted: #9ca3af;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* 全局滚动条 — 细暗色（橙色滚动条仅在 Minimap 右侧） */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}

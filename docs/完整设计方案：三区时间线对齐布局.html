@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<!-- saved from url=(0023)http://localhost:53918/ -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <title>Superpowers Brainstorming</title>
+  <style>
+    /*
+     * BRAINSTORM COMPANION FRAME TEMPLATE
+     *
+     * This template provides a consistent frame with:
+     * - OS-aware light/dark theming
+     * - Fixed header and selection indicator bar
+     * - Scrollable main content area
+     * - CSS helpers for common UI patterns
+     *
+     * Content is injected via placeholder comment in #claude-content.
+     */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    /* ===== THEME VARIABLES ===== */
+    :root {
+      --bg-primary: #f5f5f7;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #e5e5e7;
+      --border: #d1d1d6;
+      --text-primary: #1d1d1f;
+      --text-secondary: #86868b;
+      --text-tertiary: #aeaeb2;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --success: #34c759;
+      --warning: #ff9f0a;
+      --error: #ff3b30;
+      --selected-bg: #e8f4fd;
+      --selected-border: #0071e3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1d1d1f;
+        --bg-secondary: #2d2d2f;
+        --bg-tertiary: #3d3d3f;
+        --border: #424245;
+        --text-primary: #f5f5f7;
+        --text-secondary: #86868b;
+        --text-tertiary: #636366;
+        --accent: #0a84ff;
+        --accent-hover: #409cff;
+        --selected-bg: rgba(10, 132, 255, 0.15);
+        --selected-border: #0a84ff;
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* ===== FRAME STRUCTURE ===== */
+    .header {
+      background: var(--bg-secondary);
+      padding: 0.5rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .header h1 { font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); }
+    .header .status { font-size: 0.7rem; color: var(--success); display: flex; align-items: center; gap: 0.4rem; }
+    .header .status::before { content: ''; width: 6px; height: 6px; background: var(--success); border-radius: 50%; }
+
+    .main { flex: 1; overflow-y: auto; }
+    #claude-content { padding: 2rem; min-height: 100%; }
+
+    .indicator-bar {
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      padding: 0.5rem 1.5rem;
+      flex-shrink: 0;
+      text-align: center;
+    }
+    .indicator-bar span {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .indicator-bar .selected-text {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; }
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .subtitle { color: var(--text-secondary); margin-bottom: 1.5rem; }
+    .section { margin-bottom: 2rem; }
+    .label { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+
+    /* ===== OPTIONS (for A/B/C choices) ===== */
+    .options { display: flex; flex-direction: column; gap: 0.75rem; }
+    .option {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .option:hover { border-color: var(--accent); }
+    .option.selected { background: var(--selected-bg); border-color: var(--selected-border); }
+    .option .letter {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      width: 1.75rem; height: 1.75rem;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .option.selected .letter { background: var(--accent); color: white; }
+    .option .content { flex: 1; }
+    .option .content h3 { font-size: 0.95rem; margin-bottom: 0.15rem; }
+    .option .content p { color: var(--text-secondary); font-size: 0.85rem; margin: 0; }
+
+    /* ===== CARDS (for showing designs/mockups) ===== */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card.selected { border-color: var(--selected-border); border-width: 2px; }
+    .card-image { background: var(--bg-tertiary); aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; }
+    .card-body { padding: 1rem; }
+    .card-body h3 { margin-bottom: 0.25rem; }
+    .card-body p { color: var(--text-secondary); font-size: 0.85rem; }
+
+    /* ===== MOCKUP CONTAINER ===== */
+    .mockup {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .mockup-header {
+      background: var(--bg-tertiary);
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .mockup-body { padding: 1.5rem; }
+
+    /* ===== SPLIT VIEW (side-by-side comparison) ===== */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+
+    /* ===== PROS/CONS ===== */
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+    .pros, .cons { background: var(--bg-secondary); border-radius: 8px; padding: 1rem; }
+    .pros h4 { color: var(--success); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .cons h4 { color: var(--error); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .pros ul, .cons ul { margin-left: 1.25rem; font-size: 0.85rem; color: var(--text-secondary); }
+    .pros li, .cons li { margin-bottom: 0.25rem; }
+
+    /* ===== PLACEHOLDER (for mockup areas) ===== */
+    .placeholder {
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-tertiary);
+    }
+
+    /* ===== INLINE MOCKUP ELEMENTS ===== */
+    .mock-nav { background: var(--accent); color: white; padding: 0.75rem 1rem; display: flex; gap: 1.5rem; font-size: 0.9rem; }
+    .mock-sidebar { background: var(--bg-tertiary); padding: 1rem; min-width: 180px; }
+    .mock-content { padding: 1.5rem; flex: 1; }
+    .mock-button { background: var(--accent); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; }
+    .mock-input { background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1><a href="https://github.com/obra/superpowers" style="color: inherit; text-decoration: none;">Superpowers Brainstorming</a></h1>
+    <div class="status">Connected</div>
+  </div>
+
+  <div class="main">
+    <div id="claude-content">
+      <h2>完整设计方案：三区时间线对齐布局</h2>
+<p class="subtitle">序列图风格 · 智能折叠 · 扩展 Minimap</p>
+
+<div class="mockup">
+  <div class="mockup-header">会话区域 — 最终设计</div>
+  <div class="mockup-body" style="background:#0f0f0f; padding:16px; border-radius:8px; overflow-x:auto;">
+
+    <!-- Column Headers -->
+    <div style="display:flex; gap:6px; margin-bottom:8px; padding:0 2px;">
+      <div style="flex:42; text-align:center;">
+        <span style="background:#1e1b4b; color:#a5b4fc; padding:3px 12px; border-radius:4px; font-size:10px; font-weight:bold; letter-spacing:1px;">MODEL → AGENT</span>
+      </div>
+      <div style="flex:16; text-align:center;">
+        <span style="background:#422006; color:#fbbf24; padding:3px 8px; border-radius:4px; font-size:10px; font-weight:bold; letter-spacing:0.5px;">CCR</span>
+      </div>
+      <div style="flex:42; text-align:center;">
+        <span style="background:#1e3a5f; color:#60a5fa; padding:3px 12px; border-radius:4px; font-size:10px; font-weight:bold; letter-spacing:1px;">AGENT → MODEL</span>
+      </div>
+    </div>
+
+    <!-- ===== ROW GROUP 1: Initial Request ===== -->
+    <div style="margin-bottom:4px;">
+      <div style="font-size:9px; color:#4b5563; padding:2px 4px;">── req-3 / req-4 ── 标题生成 + 首次对话 ─────────────────────────────────────────</div>
+    </div>
+
+    <div style="display:flex; gap:6px; margin-bottom:8px; align-items:flex-start;">
+      <!-- LEFT: Model -->
+      <div style="flex:42; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+        <!-- Thinking (collapsed) -->
+        <div style="background:#12121f; color:#9ca3af; padding:5px 8px; border-radius:6px 6px 6px 2px; font-size:10px; border-left:2px solid #6366f1; width:100%; box-sizing:border-box; cursor:pointer;">
+          <span style="color:#6366f1;">●</span> 思维链 <span style="float:right; color:#4b5563;">▶ 128 tokens</span>
+        </div>
+        <!-- Assistant text -->
+        <div style="background:#16213e; color:#e0e0e0; padding:8px 10px; border-radius:10px 10px 10px 2px; font-size:11.5px; border:1px solid #2a2a3e; width:100%; box-sizing:border-box; line-height:1.5;">
+          你好！我们在 <b>claude-code-router-manager</b> 项目中。<br><br>
+          根据项目记录，这是一个 Claude Code 路由管理器，包含 monorepo 结构...
+          <br><span style="color:#4b5563; font-size:10px;">▼ 展开全文</span>
+        </div>
+      </div>
+
+      <!-- CENTER: CCR -->
+      <div style="flex:16; display:flex; flex-direction:column; gap:3px; align-items:center;">
+        <div style="background:#1a1a2e; color:#ca8a04; padding:4px 6px; border-radius:4px; font-size:9px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          <div style="color:#f59e0b; font-size:8px;">⚡ think model</div>
+          POST /v1/messages
+        </div>
+        <div style="background:#1a1a2e; color:#fbbf24; padding:4px 6px; border-radius:4px; font-size:8px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          → bigmodel.cn<br>
+          <span style="color:#16a34a; font-weight:bold; font-size:10px;">200</span>
+          <span style="color:#6b7280;"> 8.9s</span>
+        </div>
+        <div style="background:#1a1a2e; color:#9ca3af; padding:3px 5px; border-radius:4px; font-size:8px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          📊 214 in / 205 out<br>
+          <span style="color:#16a34a;">end_turn</span>
+        </div>
+        <!-- Send data indicator (CCR forwarding) -->
+        <div style="background:#1a1a2e; color:#38bdf8; padding:3px 5px; border-radius:4px; font-size:7.5px; text-align:center; width:100%; box-sizing:border-box; border:1px dashed #0ea5e9; opacity:0.7;">
+          ↗ SSE 转发<br>220 chunks
+        </div>
+      </div>
+
+      <!-- RIGHT: Agent -->
+      <div style="flex:42; display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+        <!-- System prompt (collapsed) -->
+        <div style="background:#1e293b; color:#94a3b8; padding:5px 8px; border-radius:6px 6px 2px 6px; font-size:10px; border:1px solid #334155; width:95%; box-sizing:border-box; cursor:pointer;">
+          <span style="color:#64748b; font-size:9px;">📋 System</span> 4 blocks (~500行) <span style="float:right; color:#475569;">▶</span>
+        </div>
+        <!-- User message -->
+        <div style="background:#2563eb; color:white; padding:8px 10px; border-radius:10px 10px 2px 10px; font-size:11.5px; width:92%; box-sizing:border-box;">
+          你好啊，我们在哪个项目
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ROW GROUP 2: Tool Use Loop ===== -->
+    <div style="margin-bottom:4px; margin-top:4px;">
+      <div style="font-size:9px; color:#4b5563; padding:2px 4px;">── req-5 ~ req-o ── 工具调用循环（14 轮） ──────────────────────────────────────</div>
+    </div>
+
+    <!-- Tool use row example - collapsed -->
+    <div style="display:flex; gap:6px; margin-bottom:6px; align-items:flex-start;">
+      <div style="flex:42; display:flex; flex-direction:column; gap:3px; align-items:flex-start;">
+        <!-- Tool call (collapsed) -->
+        <div style="background:#1c1917; color:#d97706; padding:5px 8px; border-radius:6px 6px 6px 2px; font-size:10px; border:1px solid #78350f; width:100%; box-sizing:border-box; cursor:pointer;">
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span style="background:#78350f; color:#fbbf24; padding:1px 5px; border-radius:3px; font-size:9px; font-weight:bold;">Read</span>
+            <span class="code" style="color:#fbbf24; font-size:9px;">".../01-刚启动ccr的第一句话"</span>
+            <span style="margin-left:auto; color:#78350f;">▶</span>
+          </div>
+        </div>
+      </div>
+      <div style="flex:16; display:flex; flex-direction:column; gap:2px; align-items:center;">
+        <div style="background:#1a1a2e; color:#ca8a04; padding:3px 5px; border-radius:3px; font-size:8px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          req-5 · 11.9s
+        </div>
+        <div style="background:#1a1a2e; color:#f59e0b; padding:2px 4px; border-radius:3px; font-size:7.5px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          25.1k in / 63 out
+        </div>
+        <div style="background:#1a1a2e; color:#ef4444; padding:2px 4px; border-radius:3px; font-size:7.5px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          stop: tool_use
+        </div>
+      </div>
+      <div style="flex:42; display:flex; flex-direction:column; gap:3px; align-items:flex-end;">
+        <!-- User message with context -->
+        <div style="background:#1e3a5f; color:#93c5fd; padding:5px 8px; border-radius:6px 6px 2px 6px; font-size:10px; border:1px solid #1e40af; width:95%; box-sizing:border-box; line-height:1.4;">
+          我们之间的对话也被记录了日志，上一句的日志在这个目录：<br>
+          <span class="code" style="color:#60a5fa; font-size:9px;">.../01-刚启动ccr的第一句话/</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tool result row example -->
+    <div style="display:flex; gap:6px; margin-bottom:6px; align-items:flex-start;">
+      <div style="flex:42; display:flex; flex-direction:column; gap:3px; align-items:flex-start;">
+        <!-- Empty - model didn't respond with text this round, just tool_use -->
+        <div style="height:1px; width:100%;"></div>
+      </div>
+      <div style="flex:16; display:flex; flex-direction:column; gap:2px; align-items:center;">
+        <div style="width:20px; height:20px; border-radius:50%; background:#333; display:flex; align-items:center; justify-content:center; font-size:8px; color:#666;">↓</div>
+      </div>
+      <div style="flex:42; display:flex; flex-direction:column; gap:3px; align-items:flex-end;">
+        <!-- Tool result (collapsed) -->
+        <div style="background:#064e3b; color:#34d399; padding:5px 8px; border-radius:6px 6px 2px 6px; font-size:10px; border:1px solid #065f46; width:95%; box-sizing:border-box; cursor:pointer;">
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span style="background:#065f46; color:#34d399; padding:1px 5px; border-radius:3px; font-size:8px; font-weight:bold;">Result</span>
+            <span style="color:#6ee7b7; font-size:9px;">← Read</span>
+            <span style="color:#f87171; font-size:9px;">EISDIR: 目录不能直接读取</span>
+            <span style="margin-left:auto; color:#065f46;">▶</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mixed text+tool row (expanded) -->
+    <div style="display:flex; gap:6px; margin-bottom:6px; align-items:flex-start;">
+      <div style="flex:42; display:flex; flex-direction:column; gap:3px; align-items:flex-start;">
+        <!-- Assistant thinking text -->
+        <div style="background:#16213e; color:#a78bfa; padding:5px 8px; border-radius:6px 6px 6px 2px; font-size:10.5px; border:1px dashed #6366f1; width:100%; box-sizing:border-box;">
+          <span style="color:#6366f1; font-size:9px;">💬</span> 文件很大，让我分段读取来分析结构。
+        </div>
+        <!-- Tool call alongside text -->
+        <div style="background:#1c1917; color:#d97706; padding:5px 8px; border-radius:6px 6px 6px 2px; font-size:10px; border:1px solid #78350f; width:100%; box-sizing:border-box; cursor:pointer;">
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span style="background:#78350f; color:#fbbf24; padding:1px 5px; border-radius:3px; font-size:9px; font-weight:bold;">Read</span>
+            <span class="code" style="color:#fbbf24; font-size:9px;">"...ccr-20260422172810.log" limit=100</span>
+            <span style="margin-left:auto; color:#78350f;">▶</span>
+          </div>
+        </div>
+      </div>
+      <div style="flex:16; display:flex; flex-direction:column; gap:2px; align-items:center;">
+        <div style="background:#1a1a2e; color:#ca8a04; padding:3px 5px; border-radius:3px; font-size:8px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          req-b · 7.3s
+        </div>
+        <div style="background:#1a1a2e; color:#38bdf8; padding:2px 4px; border-radius:3px; font-size:7px; text-align:center; width:100%; box-sizing:border-box; border:1px dashed #0ea5e9; opacity:0.7;">
+          ↗ SSE 18 chunks
+        </div>
+      </div>
+      <div style="flex:42; display:flex; flex-direction:column; gap:3px; align-items:flex-end;">
+        <!-- Previous tool result (Bash ls result) -->
+        <div style="background:#064e3b; color:#34d399; padding:5px 8px; border-radius:6px 6px 2px 6px; font-size:10px; border:1px solid #065f46; width:90%; box-sizing:border-box; cursor:pointer;">
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span style="background:#065f46; color:#34d399; padding:1px 5px; border-radius:3px; font-size:8px; font-weight:bold;">Result</span>
+            <span style="color:#6ee7b7; font-size:9px;">← Bash</span>
+            <span style="color:#d1fae5; font-size:9px;">total 8, 1 file: ccr-...log</span>
+            <span style="margin-left:auto; color:#065f46;">▶</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ROW GROUP 3: Final Response ===== -->
+    <div style="margin-bottom:4px; margin-top:4px;">
+      <div style="font-size:9px; color:#4b5563; padding:2px 4px;">── req-p ── 最终回复（含完整分析） ────────────────────────────────────────────</div>
+    </div>
+
+    <div style="display:flex; gap:6px; margin-bottom:8px; align-items:flex-start;">
+      <div style="flex:42; display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+        <!-- Long final response -->
+        <div style="background:#16213e; color:#e0e0e0; padding:8px 10px; border-radius:10px 10px 10px 2px; font-size:11px; border:1px solid #2a2a3e; width:100%; box-sizing:border-box; line-height:1.5;">
+          好的，分析完成！以下是这个日志文件的<b>完整结构描述</b>...<br><br>
+          ## 日志文件总览<br>
+          - 格式: JSON Lines (NDJSON)<br>
+          - 总行数: 1088 行 | 文件大小: ~575KB<br><br>
+          ## 7 种日志结构类型...<br>
+          <span style="color:#4b5563; font-size:10px;">▼ 展开全文 (2899 字符)</span>
+        </div>
+      </div>
+      <div style="flex:16; display:flex; flex-direction:column; gap:3px; align-items:center;">
+        <div style="background:#1a1a2e; color:#f59e0b; padding:4px 6px; border-radius:4px; font-size:9px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          ⚡ think model
+        </div>
+        <div style="background:#1a1a2e; color:#fbbf24; padding:4px 6px; border-radius:4px; font-size:8px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          → bigmodel.cn<br>
+          <span style="color:#16a34a; font-weight:bold; font-size:10px;">200</span>
+          <span style="color:#6b7280;"> 17.1s</span>
+        </div>
+        <div style="background:#1a1a2e; color:#9ca3af; padding:3px 5px; border-radius:4px; font-size:8px; text-align:center; width:100%; box-sizing:border-box; border:1px solid #333;">
+          📊 ~34k in / ~3.4k out<br>
+          <span style="color:#16a34a;">end_turn</span>
+        </div>
+        <div style="background:#1a1a2e; color:#38bdf8; padding:3px 5px; border-radius:4px; font-size:7.5px; text-align:center; width:100%; box-sizing:border-box; border:1px dashed #0ea5e9; opacity:0.7;">
+          ↗ SSE 168 chunks
+        </div>
+      </div>
+      <div style="flex:42; display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+        <!-- Full request body summary (39 messages!) -->
+        <div style="background:#1e293b; color:#94a3b8; padding:5px 8px; border-radius:6px 6px 2px 6px; font-size:10px; border:1px solid #334155; width:95%; box-sizing:border-box; cursor:pointer;">
+          <span style="color:#64748b; font-size:9px;">📋 Request Body</span>
+          <b>39 条消息</b> (user×2 + system + assistant历史×18 + tool_result×18)
+          <span style="float:right; color:#475569;">▶</span>
+        </div>
+        <!-- The actual user question for this turn -->
+        <div style="background:#2563eb; color:white; padding:8px 10px; border-radius:10px 10px 2px 10px; font-size:11.5px; width:92%; box-sizing:border-box; line-height:1.4;">
+          帮我分析一下这个日志文件里有没有大模型返回给 agent 的告知 agent 使用 tools 的内容
+        </div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div style="margin-top:12px; padding-top:10px; border-top:1px solid #222;">
+      <div style="font-size:10px; color:#6b7280; margin-bottom:6px;">消息类型图例（智能折叠：默认折叠 ▶ = 点击展开）</div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+        <div style="display:flex; align-items:center; gap:4px; font-size:10px;"><div style="width:12px; height:12px; border-radius:3px; background:#16213e; border:1px solid #4b5563;"></div><span style="color:#9ca3af;">文本回复</span></div>
+        <div style="display:flex; align-items:center; gap:4px; font-size:10px;"><div style="width:12px; height:12px; border-radius:3px; background:#1c1917; border:1px solid #d97706;"></div><span style="color:#9ca3af;">工具调用</span></div>
+        <div style="display:flex; align-items:center; gap:4px; font-size:10px;"><div style="width:12px; height:12px; border-radius:3px; background:#064e3b; border:1px solid #34d399;"></div><span style="color:#9ca3af;">工具结果</span></div>
+        <div style="display:flex; align-items:center; gap:4px; font-size:10px;"><div style="width:12px; height:12px; border-radius:3px; background:#12121f; border:1px solid #6366f1;"></div><span style="color:#9ca3af;">思维链</span></div>
+        <div style="display:flex; align-items:center; gap:4px; font-size:10px;"><div style="width:12px; height:12px; border-radius:3px; background:#16213e; border:1px dashed #6366f1;"></div><span style="color:#9ca3af;">Agent 思考文字</span></div>
+        <div style="display:flex; align-items:center; gap:4px; font-size:10px;"><div style="width:12px; height:12px; border-radius:3px; background:#2563eb; border:none;"></div><span style="color:#9ca3af;">用户消息</span></div>
+        <div style="display:flex; align-items:center; gap:4px; font-size:10px;"><div style="width:12px; height:12px; border-radius:3px; background:#1e293b; border:1px solid #334155;"></div><span style="color:#9ca3af;">System Prompt</span></div>
+        <div style="display:flex; align-items:center; gap:4px; font-size:10px;"><div style="width:12px; height:12px; border-radius:3px; background:#1a1a2e; border:1px solid #ca8a04;"></div><span style="color:#9ca3af;">CCR 元信息</span></div>
+        <div style="display:flex; align-items:center; gap:4px; font-size:10px;"><div style="width:12px; height:12px; border-radius:3px; background:#1a1a2e; border:1px dashed #0ea5e9; opacity:0.7;"></div><span style="color:#9ca3af;">SSE 转发记录</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+    </div>
+  </div>
+
+  <div class="indicator-bar">
+    <span id="indicator-text">Click an option above, then return to the terminal</span>
+  </div>
+
+<script>
+(function() {
+  const WS_URL = 'ws://' + window.location.host;
+  let ws = null;
+  let eventQueue = [];
+
+  function connect() {
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = () => {
+      eventQueue.forEach(e => ws.send(JSON.stringify(e)));
+      eventQueue = [];
+    };
+
+    ws.onmessage = (msg) => {
+      const data = JSON.parse(msg.data);
+      if (data.type === 'reload') {
+        window.location.reload();
+      }
+    };
+
+    ws.onclose = () => {
+      setTimeout(connect, 1000);
+    };
+  }
+
+  function sendEvent(event) {
+    event.timestamp = Date.now();
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(event));
+    } else {
+      eventQueue.push(event);
+    }
+  }
+
+  // Capture clicks on choice elements
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-choice]');
+    if (!target) return;
+
+    sendEvent({
+      type: 'click',
+      text: target.textContent.trim(),
+      choice: target.dataset.choice,
+      id: target.id || null
+    });
+
+    // Update indicator bar (defer so toggleSelect runs first)
+    setTimeout(() => {
+      const indicator = document.getElementById('indicator-text');
+      if (!indicator) return;
+      const container = target.closest('.options') || target.closest('.cards');
+      const selected = container ? container.querySelectorAll('.selected') : [];
+      if (selected.length === 0) {
+        indicator.textContent = 'Click an option above, then return to the terminal';
+      } else if (selected.length === 1) {
+        const label = selected[0].querySelector('h3, .content h3, .card-body h3')?.textContent?.trim() || selected[0].dataset.choice;
+        indicator.innerHTML = '<span class="selected-text">' + label + ' selected</span> — return to terminal to continue';
+      } else {
+        indicator.innerHTML = '<span class="selected-text">' + selected.length + ' selected</span> — return to terminal to continue';
+      }
+    }, 0);
+  });
+
+  // Frame UI: selection tracking
+  window.selectedChoice = null;
+
+  window.toggleSelect = function(el) {
+    const container = el.closest('.options') || el.closest('.cards');
+    const multi = container && container.dataset.multiselect !== undefined;
+    if (container && !multi) {
+      container.querySelectorAll('.option, .card').forEach(o => o.classList.remove('selected'));
+    }
+    if (multi) {
+      el.classList.toggle('selected');
+    } else {
+      el.classList.add('selected');
+    }
+    window.selectedChoice = el.dataset.choice;
+  };
+
+  // Expose API for explicit use
+  window.brainstorm = {
+    send: sendEvent,
+    choice: (value, metadata = {}) => sendEvent({ type: 'choice', value, ...metadata })
+  };
+
+  connect();
+})();
+
+</script>
+
+
+<div id="lihconfopkpbjpkbbcpofjofmpaopgol"></div></body></html>

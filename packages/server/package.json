@@ -1,0 +1,20 @@
+{
+  "name": "@router-manager/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "cors": "^2.8.5",
+    "@router-manager/models": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/cors": "^2.8.19",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@router-manager/models",
+  "private": true,
+  "types": "./types.ts",
+  "exports": {
+    ".": "./types.ts"
+  },
+  "devDependencies": {}
+}

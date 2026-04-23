@@ -1,0 +1,12 @@
+{
+  "name": "claude-code-router-manager",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"pnpm -F server dev\" \"pnpm -F web dev\"",
+    "build": "pnpm -F web build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

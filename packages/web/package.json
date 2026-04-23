@@ -1,0 +1,24 @@
+{
+  "name": "@router-manager/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 15000",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-json-view-lite": "^2.5.0"
+  },
+  "devDependencies": {
+    "@router-manager/models": "workspace:*",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.3"
+  }
+}
