@@ -34,6 +34,7 @@
 - 项目需 Node.js + pnpm
 - 运行命令：`LOG_DIR=/path/to/logs pnpm dev`
 - 日志文件格式为 JSON Lines (NDJSON)，按 `reqId` 分组
+- **所有 UI 原型设计文件统一存放于 `docs/` 目录**，不要放在 `public/` 或其他位置。命名规则：`docs/prototype-<功能名>.html`
 
 ## 项目目录结构规范
 

@@ -66,6 +66,17 @@ export interface SessionMessage {
   };
   /** 贡献了此消息的原始日志行在文件中的索引（0-based），用于 Raw <-> 会话反向映射 */
   rawLineIndices?: number[];
+  /** 请求分类（仅 role=request 时有值）：探活 / 计数 / 对话 / 其他 */
+  requestType?: 'probe' | 'count_tokens' | 'conversation' | 'other';
+  /**
+   * 管线阶段标记：此消息属于 CCR 数据流的哪个阶段
+   * 1 = Agent → CCR（入站原始数据：user/system/tool_result）
+   * 2 = CCR → Model（出站转发请求）
+   * 3 = Model → CCR（响应数据：thinking/assistant/tool_use/token usage）
+   * 4 = CCR → Agent（出站 SSE 转发）
+   * null = CCR 基础设施噪音（request/route/statusCode/modelSelection 等，不属于 4 类通信数据）
+   */
+  pipelineStage?: 1 | 2 | 3 | 4 | null;
 }
 
 /** 请求组信息（用于前端渲染轮次分隔线） */

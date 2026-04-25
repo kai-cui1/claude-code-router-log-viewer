@@ -1,5 +1,5 @@
 node_modules/
-logs/
+/logs/
 *.log
 .DS_Store
 .superpowers/
@@ -7,3 +7,4 @@ dist/
 .next/
 .env
 .env.local
+*.tsbuildinfo

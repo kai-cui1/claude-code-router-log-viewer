@@ -124,6 +124,46 @@ function extractText(content: any): string {
 }
 
 /**
+ * 分类请求类型：探活 / 计数 / 对话 / 其他
+ */
+function classifyRequestType(
+  method: string, url: string,
+  hasBody: boolean, hasSendData: boolean
+): 'probe' | 'count_tokens' | 'conversation' | 'other' {
+  if (method === 'GET' || method === 'HEAD') return 'probe';
+  if (url.includes('count_tokens')) return 'count_tokens';
+  if (hasBody && hasSendData) return 'conversation';
+  return 'other';
+}
+
+/** 从 final request 行提取有意义的路由摘要（模型名 + 提供商），而非裸 URL */
+function extractRouteSummary(routeLine: IndexedLogLine): string {
+  // 尝试从 request.body 解析出 model 字段
+  const req = routeLine.request;
+  if (req && typeof req === 'object' && req.body) {
+    try {
+      const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+      if (body.model) {
+        // 从 URL 提取提供商域名作为辅助信息
+        const url = routeLine.requestUrl || '';
+        let provider = '';
+        if (url.includes('bigmodel.cn')) provider = '智谱';
+        else if (url.includes('openai.com')) provider = 'OpenAI';
+        else if (url.includes('anthropic.com')) provider = 'Anthropic';
+        else if (url.includes('googleapis.com') || url.includes('generativelanguage')) provider = 'Google';
+        else if (url.includes('ollama')) provider = 'Ollama';
+        else {
+          try { const h = new URL(url); provider = h.hostname; } catch { /* ignore */ }
+        }
+        return provider ? `${body.model} (${provider})` : body.model;
+      }
+    } catch { /* parse failed, fallback */ }
+  }
+  // fallback: 返回 URL 的最后两段路径
+  return routeLine.requestUrl || '';
+}
+
+/**
  * 判断 assistant 响应内容是否为真正的对话文本
  * 过滤掉内部请求的纯 JSON 响应（如标题生成 {"title":"..."}、工具调用结果等）
  */
@@ -142,6 +182,42 @@ function isConversationalContent(text: string): boolean {
 
 import { SessionMessage } from '@router-manager/models';
 
+/**
+ * 根据消息角色和元数据，标记其所属的 CCR 数据流管线阶段
+ * 1 = Agent→CCR（入站原始数据：user/system/tool_result）
+ * 2 = CCR→Model（出站转发请求）
+ * 3 = Model→CCR（响应数据：thinking/assistant/tool_use/token usage）
+ * 4 = CCR→Agent（出站 SSE 转发）
+ * null = 基础设施噪音（不属于 4 类通信数据）
+ */
+function assignPipelineStage(msg: SessionMessage): SessionMessage {
+  switch (msg.role) {
+    case 'user':
+    case 'system':
+    case 'tool_result':
+      return { ...msg, pipelineStage: 1 };
+    case 'thinking':
+    case 'tool_use':
+    case 'assistant':
+      return { ...msg, pipelineStage: 3 };
+    case 'metadata':
+      // token usage 元数据跟随模型响应 → stage 3
+      if (msg.meta?.inputTokens != null || msg.meta?.outputTokens != null) {
+        return { ...msg, pipelineStage: 3 };
+      }
+      // SSE chunk 数量描述 CCR→Agent 转发 → stage 4
+      if (msg.meta?.sseChunkCount != null) {
+        return { ...msg, pipelineStage: 4 };
+      }
+      // 其余 metadata（statusCode、modelSelection）→ 基础设施
+      return { ...msg, pipelineStage: null };
+    case 'request':
+    case 'route':
+    default:
+      return { ...msg, pipelineStage: null };
+  }
+}
+
 function buildMessages(lines: IndexedLogLine[]): SessionMessage[] {
   const messages: SessionMessage[] = [];
   let idCounter = 0;
@@ -150,21 +226,23 @@ function buildMessages(lines: IndexedLogLine[]): SessionMessage[] {
   const incomingLine = lines.find(l => l.msg === 'incoming request');
   if (incomingLine?.req) {
     const req = incomingLine.req;
+    const hasBody = lines.some(l => l.type === 'request body');
+    const hasSendData = lines.some(l => l.type === 'send data' || l.tppe === 'Original Response');
+    const reqType = classifyRequestType(req.method, req.url, hasBody, hasSendData);
     messages.push({
       id: `msg-${++idCounter}`,
       role: 'request',
       timestamp: incomingLine.time,
       content: `${req.method} ${req.url}`,
       rawLineIndices: [incomingLine._lineIndex],
+      requestType: reqType,
     });
   }
 
   const bodyLines = lines.filter(l => l.type === 'request body');
-  // 只取 send data（CCR→Claude 客户端的 Anthropic 格式 SSE）
+  // 只取 send data（CCR→Agent 的 Anthropic 格式 SSE）
   // 不取 recieved data（上游→CCR 的原始格式），避免同一内容被重复提取
-  const sendDataLines = lines.filter(l =>
-    l.type === 'send data' || (l.data && typeof l.data === 'string' && l.data.includes('data: '))
-  );
+  const sendDataLines = lines.filter(l => l.type === 'send data');
   const routeLine = lines.find(l => l.msg === 'final request');
   const completedLine = lines.find(l => l.msg === 'request completed');
 
@@ -410,9 +488,11 @@ function buildMessages(lines: IndexedLogLine[]): SessionMessage[] {
     }
   }
 
-    // ===== 处理 recieved data (tppe) → thinking 消息 =====
+    // ===== 处理 thinking data 行 → thinking 消息 =====
+    // 只从 Original Response / thinking data 行提取 reasoning，
+    // 不包含 recieved data（完整响应行也含 reasoning_content，会导致重复）
     const recvDataLinesForThinking = lines.filter(l =>
-      l.tppe === 'Original Response' || l.type === 'recieved data'
+      l.tppe === 'Original Response' || l.type === 'thinking data'
     );
     if (recvDataLinesForThinking.length > 0) {
       let reasoning = '';
@@ -421,9 +501,21 @@ function buildMessages(lines: IndexedLogLine[]): SessionMessage[] {
       for (const line of recvDataLinesForThinking) {
         thinkingIndices.push((line as IndexedLogLine)._lineIndex);
         try {
-          const resp = typeof line.response === 'string'
-            ? JSON.parse(line.response)
-            : line.response;
+          let resp: any;
+          // 优先从 response 字段读取（Original Response 行）
+          if (line.response) {
+            resp = typeof line.response === 'string'
+              ? JSON.parse(line.response)
+              : line.response;
+          }
+          // fallback: 从 data 字段读取（recieved data 行的 payload 在此处）
+          else if (typeof line.data === 'string') {
+            resp = JSON.parse(line.data);
+          } else if (line.data && typeof line.data === 'object') {
+            resp = line.data;
+          } else {
+            continue; // 无可解析数据，跳过
+          }
           const delta = resp?.choices?.[0]?.delta;
           // 兼容不同 provider 的 reasoning 字段名：ollama 用 reasoning，智谱用 reasoning_content
           if (delta?.reasoning) reasoning += delta.reasoning;
@@ -467,13 +559,14 @@ function buildMessages(lines: IndexedLogLine[]): SessionMessage[] {
       }
     }
 
-  // 路由信息
+  // 路由信息 — 提取目标模型名 + 提供商，而非裸 URL
   if (routeLine) {
+    const routeContent = extractRouteSummary(routeLine);
     messages.push({
       id: `msg-${++idCounter}`,
       role: 'route',
       timestamp: routeLine.time,
-      content: routeLine.requestUrl ?? '',
+      content: routeContent,
       rawLineIndices: [routeLine._lineIndex],
     });
   }
@@ -490,7 +583,7 @@ function buildMessages(lines: IndexedLogLine[]): SessionMessage[] {
     });
   }
 
-  return messages;
+  return messages.map(assignPipelineStage);
 }
 
 /**
@@ -624,13 +717,16 @@ function buildMergedMessages(
         timestamp: incomingLine.time,
         content: `${req.method} ${req.url}`,
         rawLineIndices: [incomingLine._lineIndex],
+        requestType: classifyRequestType(
+          req.method, req.url,
+          group.lines.some(l => l.type === 'request body'),
+          group.lines.some(l => l.type === 'send data' || l.tppe === 'Original Response')
+        ),
       });
     }
 
     const bodyLines = group.lines.filter(l => l.type === 'request body');
-    const sendDataLines = group.lines.filter(l =>
-      l.type === 'send data' || (l.data && typeof l.data === 'string' && l.data.includes('data: '))
-    );
+    const sendDataLines = group.lines.filter(l => l.type === 'send data');
     const routeLine = group.lines.find(l => l.msg === 'final request');
     const completedLine = group.lines.find(l => l.msg === 'request completed');
 
@@ -860,9 +956,9 @@ function buildMergedMessages(
       }
     }
 
-    // ===== 处理 recieved data (tppe) → thinking 消息 =====
+    // ===== 处理 thinking data 行 → thinking 消息 =====
     const recvDataLinesForThinking = group.lines.filter(l =>
-      l.tppe === 'Original Response' || l.type === 'recieved data'
+      l.tppe === 'Original Response' || l.type === 'thinking data'
     );
     if (recvDataLinesForThinking.length > 0) {
       let reasoning = '';
@@ -871,9 +967,21 @@ function buildMergedMessages(
       for (const line of recvDataLinesForThinking) {
         thinkingIndices.push((line as IndexedLogLine)._lineIndex);
         try {
-          const resp = typeof line.response === 'string'
-            ? JSON.parse(line.response)
-            : line.response;
+          let resp: any;
+          // 优先从 response 字段读取（Original Response 行）
+          if (line.response) {
+            resp = typeof line.response === 'string'
+              ? JSON.parse(line.response)
+              : line.response;
+          }
+          // fallback: 从 data 字段读取（recieved data 行的 payload 在此处）
+          else if (typeof line.data === 'string') {
+            resp = JSON.parse(line.data);
+          } else if (line.data && typeof line.data === 'object') {
+            resp = line.data;
+          } else {
+            continue; // 无可解析数据，跳过
+          }
           const delta = resp?.choices?.[0]?.delta;
           // 兼容不同 provider 的 reasoning 字段名：ollama 用 reasoning，智谱用 reasoning_content
           if (delta?.reasoning) reasoning += delta.reasoning;
@@ -917,13 +1025,14 @@ function buildMergedMessages(
       }
     }
 
-    // 路由信息 — 每个实质请求都显示
+    // 路由信息 — 提取目标模型名 + 提供商，而非裸 URL
     if (routeLine) {
+      const routeContent = extractRouteSummary(routeLine);
       allMessages.push({
         id: `msg-${++idCounter}`,
         role: 'route',
         timestamp: routeLine.time,
-        content: routeLine.requestUrl ?? '',
+        content: routeContent,
         rawLineIndices: [routeLine._lineIndex],
       });
     }
@@ -941,5 +1050,5 @@ function buildMergedMessages(
     }
   }
 
-  return allMessages;
+  return allMessages.map(assignPipelineStage);
 }
